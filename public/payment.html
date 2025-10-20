@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>💳 Payment Gateway</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style>
+      /* 🌈 Base Layout */
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Poppins", "Segoe UI", sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100vh;
+        margin: 0;
+        background: linear-gradient(135deg, #89f7fe, #66a6ff);
+        overflow: hidden;
+      }
+
+      /* 💳 Payment Card */
+      .card {
+        background: rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(12px);
+        border-radius: 20px;
+        padding: 40px 30px;
+        text-align: center;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+        width: 320px;
+        animation: fadeIn 1s ease-in-out;
+        position: relative;
+      }
+
+      h1 {
+        color: #003366;
+        margin-bottom: 8px;
+        font-size: 1.8rem;
+        animation: slideDown 1s ease-out;
+      }
+
+      p {
+        color: #444;
+        font-size: 1rem;
+        margin-bottom: 15px;
+        animation: fadeIn 1.3s ease-in;
+      }
+
+      #qrcode {
+        width: 200px;
+        height: 200px;
+        margin: 0 auto 20px;
+        animation: float 3s ease-in-out infinite;
+      }
+
+      #msg {
+        margin-top: 15px;
+        font-size: 18px;
+        color: #555;
+        min-height: 28px;
+        animation: fadeIn 1.5s ease-in;
+      }
+
+      /* ✅ Success Style */
+      .success {
+        color: #28a745;
+        font-weight: 700;
+        font-size: 20px;
+        animation: pulse 1.2s infinite;
+      }
+
+      /* 🎬 Keyframes */
+      @keyframes fadeIn {
+        0% {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes slideDown {
+        0% {
+          opacity: 0;
+          transform: translateY(-20px);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes pulse {
+        0% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.08);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+
+      @keyframes float {
+        0% {
+          transform: translateY(0px);
+        }
+        50% {
+          transform: translateY(-10px);
+        }
+        100% {
+          transform: translateY(0px);
+        }
+      }
+
+      /* ✨ Floating background bubbles */
+      .bubble {
+        position: absolute;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.15);
+        z-index: -1;
+        animation: drift 10s infinite ease-in-out alternate;
+      }
+
+      .bubble:nth-child(1) {
+        width: 140px;
+        height: 140px;
+        top: -50px;
+        left: -30px;
+        animation-delay: 0s;
+      }
+
+      .bubble:nth-child(2) {
+        width: 90px;
+        height: 90px;
+        bottom: 40px;
+        right: -20px;
+        animation-delay: 3s;
+      }
+
+      .bubble:nth-child(3) {
+        width: 70px;
+        height: 70px;
+        bottom: 100px;
+        left: -20px;
+        animation-delay: 6s;
+      }
+
+      @keyframes drift {
+        0% {
+          transform: translate(0, 0);
+        }
+        50% {
+          transform: translate(20px, -20px);
+        }
+        100% {
+          transform: translate(-10px, 20px);
+        }
+      }
+
+      /* 🌀 Progress Bar */
+      .progress-bar {
+        width: 100%;
+        height: 6px;
+        background: rgba(255, 255, 255, 0.4);
+        border-radius: 10px;
+        overflow: hidden;
+        margin-top: 10px;
+        display: none;
+      }
+
+      .progress {
+        width: 0%;
+        height: 100%;
+        background: linear-gradient(90deg, #007bff, #00c6ff);
+        border-radius: 10px;
+        transition: width 0.3s ease;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="bubble"></div>
+    <div class="bubble"></div>
+    <div class="bubble"></div>
+
+    <div class="card">
+      <h1>💳 Payment Gateway</h1>
+      <p>Scan this QR code to pay</p>
+      <div id="qrcode"></div>
+      <div class="progress-bar">
+        <div class="progress" id="progress"></div>
+      </div>
+      <p id="msg">Waiting for payment...</p>
+    </div>
+
+    <script>
+      const qrDiv = document.getElementById("qrcode");
+      const msg = document.getElementById("msg");
+      const progressBar = document.querySelector(".progress-bar");
+      const progress = document.getElementById("progress");
+
+      // Generate dynamic QR (fake UPI)
+      new QRCode(qrDiv, {
+        text: "upi://pay?pa=printshop@upi&pn=PrintService&am=50&cu=INR",
+        width: 200,
+        height: 200,
+      });
+
+      // Simulate payment stages
+      setTimeout(() => {
+        msg.textContent = "💰 Payment Processing...";
+        progressBar.style.display = "block";
+        let width = 0;
+        const interval = setInterval(() => {
+          width += 10;
+          progress.style.width = width + "%";
+          if (width >= 100) clearInterval(interval);
+        }, 200);
+
+        setTimeout(() => {
+          msg.textContent = "✅ Payment Successful!";
+          msg.classList.add("success");
+          progressBar.style.display = "none";
+
+          setTimeout(() => {
+            msg.textContent = "🖨️ Printing started...";
+            msg.classList.remove("success");
+          }, 2000);
+
+          setTimeout(() => {
+            msg.textContent = "🎉 Printing completed successfully!";
+            msg.classList.add("success");
+          }, 5000);
+        }, 3000);
+      }, 3000);
+    </script>
+  </body>
+</html>

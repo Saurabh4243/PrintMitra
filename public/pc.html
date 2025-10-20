@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>PC Mode</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+      body {
+        font-family: "Segoe UI", Arial, sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100vh;
+        background: linear-gradient(135deg, #e3f2fd, #f8f9fa);
+        margin: 0;
+        overflow: hidden;
+        animation: fadeIn 1s ease-in-out;
+      }
+
+      h1 {
+        margin-bottom: 10px;
+        color: #222;
+        font-size: 2rem;
+        animation: slideDown 0.8s ease-in-out;
+      }
+
+      #qrcode {
+        margin: 20px 0;
+        animation: fadeZoom 1.2s ease-in-out;
+        transition: transform 0.3s ease;
+      }
+
+      #qrcode:hover {
+        transform: scale(1.05);
+      }
+
+      #status {
+        color: #555;
+        font-size: 16px;
+        animation: fadeIn 1s ease-in;
+      }
+
+      #receivedFile {
+        margin-top: 20px;
+        display: none;
+        background: #ffffffcc;
+        padding: 25px;
+        border-radius: 16px;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+        width: 320px;
+        text-align: center;
+        backdrop-filter: blur(5px);
+        animation: fadeInUp 0.5s ease-in-out;
+        transition: all 0.3s ease;
+      }
+
+      #receivedFile:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+      }
+
+      #receivedFile h3 {
+        margin-bottom: 10px;
+        color: #222;
+      }
+
+      #receivedFile a {
+        display: inline-block;
+        margin-top: 10px;
+        padding: 10px 20px;
+        background: linear-gradient(90deg, #007bff, #00b4d8);
+        color: white;
+        border-radius: 6px;
+        text-decoration: none;
+        font-weight: bold;
+        transition: all 0.3s ease;
+      }
+
+      #receivedFile a:hover {
+        background: linear-gradient(90deg, #0056b3, #007bff);
+        transform: scale(1.05);
+      }
+
+      .print-options {
+        margin-top: 15px;
+        border-top: 1px solid #ccc;
+        padding-top: 10px;
+        text-align: left;
+        animation: fadeIn 0.6s ease-in;
+      }
+
+      label {
+        display: block;
+        margin-top: 8px;
+        font-size: 14px;
+        color: #333;
+      }
+
+      select,
+      input[type="number"] {
+        width: 100%;
+        padding: 6px;
+        margin-top: 4px;
+        border-radius: 6px;
+        border: 1px solid #ccc;
+        font-size: 14px;
+        transition: box-shadow 0.3s ease;
+      }
+
+      select:focus,
+      input:focus {
+        outline: none;
+        box-shadow: 0 0 6px rgba(0, 123, 255, 0.5);
+      }
+
+      button#printBtn {
+        width: 100%;
+        margin-top: 15px;
+        padding: 12px;
+        background: linear-gradient(90deg, #28a745, #34d058);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-size: 15px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+      }
+
+      button#printBtn:hover {
+        background: linear-gradient(90deg, #218838, #2eb82e);
+        transform: scale(1.05);
+      }
+
+      #paymentSection {
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        position: fixed;
+        inset: 0;
+        background: rgba(255, 255, 255, 0.97);
+        z-index: 100;
+        animation: fadeIn 0.5s ease-in-out;
+      }
+
+      #paymentQR {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 20px auto;
+        width: 220px;
+        height: 220px;
+        border-radius: 12px;
+        box-shadow: 0 0 15px rgba(0, 123, 255, 0.3);
+        animation: pulse 2s infinite ease-in-out;
+      }
+
+      #paymentMsg {
+        font-size: 18px;
+        margin-top: 10px;
+        color: #444;
+      }
+
+      .success {
+        color: #28a745;
+        font-weight: bold;
+        animation: glow 1.5s infinite alternate;
+      }
+
+      /* ✨ Thank You Animation */
+      #thankYou {
+        display: none;
+        font-size: 2rem;
+        font-weight: bold;
+        color: #007bff;
+        animation: thankMove 3s linear infinite, glowBlue 2s infinite alternate;
+      }
+
+      @keyframes thankMove {
+        0% { transform: translateY(0); }
+        50% { transform: translateY(-5px); }
+        100% { transform: translateY(0); }
+      }
+
+      @keyframes glowBlue {
+        from { text-shadow: 0 0 8px #007bff, 0 0 15px #33c1ff; }
+        to { text-shadow: 0 0 15px #007bff, 0 0 30px #33c1ff; }
+      }
+
+      @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+      @keyframes fadeInUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+      @keyframes fadeZoom { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+      @keyframes pulse { 0% { box-shadow: 0 0 10px rgba(0, 123, 255, 0.3); } 50% { box-shadow: 0 0 25px rgba(0, 123, 255, 0.5); } 100% { box-shadow: 0 0 10px rgba(0, 123, 255, 0.3); } }
+      @keyframes slideDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+      @keyframes glow { from { text-shadow: 0 0 5px #28a745, 0 0 15px #34d058; } to { text-shadow: 0 0 15px #28a745, 0 0 25px #34d058; } }
+    </style>
+  </head>
+  <body>
+    <h1 id="title">💻 PC Mode</h1>
+    <div id="thankYou">🎉 Thank You! Visit Again 👋</div>
+
+    <p id="qrText">Scan this QR code with your mobile:</p>
+    <div id="qrcode"></div>
+    <div id="status">⏳ Waiting for connection...</div>
+
+    <div id="receivedFile">
+      <h3>📁 File Received</h3>
+      <a id="downloadLink" href="#" download>⬇️ Download File</a>
+
+      <div class="print-options">
+        <h4>🖨️ Print Options</h4>
+
+        <label for="printType">Print Type:</label>
+        <select id="printType">
+          <option value="color">Color</option>
+          <option value="bw">Black & White</option>
+        </select>
+
+        <label for="copies">Number of Copies:</label>
+        <input type="number" id="copies" min="1" value="1" />
+
+        <label for="paperSize">Paper Size:</label>
+        <select id="paperSize">
+          <option value="A4">A4</option>
+          <option value="Letter">Letter</option>
+          <option value="A5">A5</option>
+        </select>
+
+        <button id="printBtn">🖨️ Print File</button>
+      </div>
+    </div>
+
+    <div id="paymentSection">
+      <h3>💳 Payment Required</h3>
+      <div id="paymentQR"></div>
+      <p id="paymentMsg">Waiting for payment...</p>
+    </div>
+
+    <script>
+      const socket = io();
+      socket.emit("registerPC");
+
+      const title = document.getElementById("title");
+      const thankYou = document.getElementById("thankYou");
+      const paymentSection = document.getElementById("paymentSection");
+      const paymentQRDiv = document.getElementById("paymentQR");
+      const paymentMsg = document.getElementById("paymentMsg");
+      const receivedFileDiv = document.getElementById("receivedFile");
+      const downloadLink = document.getElementById("downloadLink");
+      const qrcodeDiv = document.getElementById("qrcode");
+      const qrText = document.getElementById("qrText");
+      const printBtn = document.getElementById("printBtn");
+      const statusDiv = document.getElementById("status");
+
+      const mobileUrl = "https://karren-unmartial-mistie.ngrok-free.dev/mobile";
+
+      document.addEventListener("DOMContentLoaded", () => {
+        new QRCode(qrcodeDiv, {
+          text: mobileUrl,
+          width: 220,
+          height: 220,
+        });
+      });
+
+      let receivedBlobUrl = null;
+
+      socket.on("status", (msg) => {
+        statusDiv.textContent = msg;
+      });
+
+      socket.on("fileReceived", (data) => {
+        qrcodeDiv.style.display = "none";
+        qrText.style.display = "none";
+
+        statusDiv.textContent = "✅ File received successfully!";
+        receivedFileDiv.style.display = "block";
+
+        const blob = new Blob([new Uint8Array(data.file)], { type: "application/octet-stream" });
+        receivedBlobUrl = URL.createObjectURL(blob);
+        downloadLink.href = receivedBlobUrl;
+        downloadLink.download = data.fileName;
+      });
+
+      printBtn.addEventListener("click", () => {
+        if (!receivedBlobUrl) {
+          alert("⚠️ No file available to print!");
+          return;
+        }
+
+        const printType = document.getElementById("printType").value;
+        const copies = parseInt(document.getElementById("copies").value);
+        const pricePerPage = printType === "color" ? 5 : 2;
+        const totalAmount = pricePerPage * copies;
+
+        receivedFileDiv.style.display = "none";
+        paymentSection.style.display = "flex";
+
+        paymentQRDiv.innerHTML = "";
+        new QRCode(paymentQRDiv, {
+          text: `https://karren-unmartial-mistie.ngrok-free.dev/pay?amount=${totalAmount}`,
+          width: 200,
+          height: 200,
+        });
+
+        paymentMsg.textContent = `📱 Scan to pay ₹${totalAmount} for ${copies} page(s) (${printType === "color" ? "Color" : "B&W"})`;
+      });
+
+      socket.on("paymentSuccess", () => {
+        paymentQRDiv.style.display = "none";
+        paymentMsg.textContent = "💸 Payment Successful!";
+        paymentMsg.classList.add("success");
+
+        setTimeout(() => {
+          paymentMsg.textContent = "🖨️ Printing in progress...";
+        }, 2000);
+
+        setTimeout(() => {
+          paymentSection.style.display = "none";
+          title.style.display = "none";
+          thankYou.style.display = "block"; // 🎉 Only thank-you text now
+        }, 5000);
+
+        setTimeout(() => {
+          window.location.href = "/";
+        }, 9000);
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>💳 Payment Gateway</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style>
+      /* 🌈 Global Layout */
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Poppins", "Segoe UI", sans-serif;
+        background: linear-gradient(135deg, #74ebd5, #9face6);
+        height: 100vh;
+        margin: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        overflow: hidden;
+      }
+
+      /* 🌟 Payment Card */
+      .payment-box {
+        background: rgba(255, 255, 255, 0.25);
+        backdrop-filter: blur(10px);
+        border-radius: 20px;
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        padding: 40px 30px;
+        text-align: center;
+        width: 320px;
+        color: #333;
+        animation: fadeUp 0.8s ease-out;
+        position: relative;
+      }
+
+      h2 {
+        color: #0078ff;
+        margin-bottom: 15px;
+        font-size: 1.6rem;
+        animation: slideDown 1s ease-out;
+      }
+
+      .qr-img {
+        width: 200px;
+        height: 200px;
+        border-radius: 12px;
+        object-fit: contain;
+        border: 3px solid rgba(255, 255, 255, 0.8);
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        margin-bottom: 20px;
+        animation: popIn 1.1s ease-out;
+      }
+
+      .payment-box p {
+        font-size: 1rem;
+        margin: 10px 0 20px;
+      }
+
+      button {
+        background: linear-gradient(135deg, #007bff, #00c6ff);
+        border: none;
+        color: #fff;
+        font-size: 1rem;
+        font-weight: 600;
+        border-radius: 10px;
+        padding: 12px 22px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 10px rgba(0, 120, 255, 0.4);
+      }
+
+      button:hover {
+        transform: translateY(-2px) scale(1.05);
+        box-shadow: 0 8px 20px rgba(0, 120, 255, 0.5);
+      }
+
+      button:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
+      }
+
+      /* ✅ Success message */
+      .success {
+        color: #28a745;
+        font-weight: bold;
+        margin-top: 20px;
+        font-size: 1.1rem;
+        animation: popIn 0.6s ease-out;
+      }
+
+      /* ✨ Floating background elements */
+      .bubble {
+        position: absolute;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.2);
+        animation: float 6s ease-in-out infinite;
+        z-index: -1;
+      }
+
+      .bubble:nth-child(1) {
+        width: 160px;
+        height: 160px;
+        top: -40px;
+        left: -40px;
+        animation-delay: 0s;
+      }
+
+      .bubble:nth-child(2) {
+        width: 100px;
+        height: 100px;
+        bottom: 20px;
+        right: -30px;
+        animation-delay: 2s;
+      }
+
+      .bubble:nth-child(3) {
+        width: 80px;
+        height: 80px;
+        bottom: 100px;
+        left: -20px;
+        animation-delay: 4s;
+      }
+
+      /* 🎞️ Animations */
+      @keyframes fadeUp {
+        0% {
+          opacity: 0;
+          transform: translateY(30px);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes slideDown {
+        0% {
+          opacity: 0;
+          transform: translateY(-20px);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes popIn {
+        0% {
+          opacity: 0;
+          transform: scale(0.8);
+        }
+        100% {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+
+      @keyframes float {
+        0% {
+          transform: translateY(0px);
+        }
+        50% {
+          transform: translateY(20px);
+        }
+        100% {
+          transform: translateY(0px);
+        }
+      }
+
+      /* 💫 Success animation */
+      .success-anim {
+        animation: successPulse 0.8s ease-in-out;
+      }
+
+      @keyframes successPulse {
+        0% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.15);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="bubble"></div>
+    <div class="bubble"></div>
+    <div class="bubble"></div>
+
+    <div class="payment-box">
+      <h2>💳 Pay with PhonePe</h2>
+      <img src="/phonepay_qr.jpeg" alt="PhonePe QR" class="qr-img" />
+      <p>Amount: ₹<span id="amount">0</span></p>
+      <button id="payBtn">I’ve Paid</button>
+      <p id="msg"></p>
+    </div>
+
+    <script>
+      const socket = io();
+      const payBtn = document.getElementById("payBtn");
+      const msg = document.getElementById("msg");
+      const amountEl = document.getElementById("amount");
+
+      // Get amount from URL (?amount=40)
+      const urlParams = new URLSearchParams(window.location.search);
+      const amount = urlParams.get("amount") || 20;
+      amountEl.textContent = amount;
+
+      payBtn.addEventListener("click", () => {
+        msg.textContent = "Processing payment...";
+        msg.style.color = "#555";
+        payBtn.disabled = true;
+
+        // Simulate payment
+        setTimeout(() => {
+          msg.textContent = "✅ Payment Successful!";
+          msg.classList.add("success", "success-anim");
+
+          // Notify server → PC
+          socket.emit("paymentDone");
+
+          // Add pulse animation for success
+          msg.animate(
+            [
+              { transform: "scale(1)", opacity: 1 },
+              { transform: "scale(1.1)", opacity: 0.9 },
+              { transform: "scale(1)", opacity: 1 },
+            ],
+            { duration: 600, easing: "ease-in-out" }
+          );
+
+          // Redirect after success
+          setTimeout(() => {
+            window.location.href = "index.html";
+          }, 2500);
+        }, 2000);
+      });
+    </script>
+  </body>
+</html>
